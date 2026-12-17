@@ -135,6 +135,30 @@ function makeSurfaceDetailTexture(size = 512): THREE.CanvasTexture {
   return texture;
 }
 
+function makeRubberMarkTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 128; canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Runway wear texture could not be created");
+  let seed = 30119;
+  const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  for (let lane = 0; lane < 8; lane += 1) {
+    const x = 42 + lane * 6 + (random() - 0.5) * 7;
+    ctx.beginPath();
+    ctx.moveTo(x, 18 + random() * 50);
+    ctx.bezierCurveTo(x + (random() - 0.5) * 9, 160, x + (random() - 0.5) * 8, 330, x + (random() - 0.5) * 5, 492);
+    ctx.strokeStyle = "rgba(13,17,18," + (0.12 + random() * 0.2) + ")";
+    ctx.lineWidth = 1.5 + random() * 5.5;
+    ctx.lineCap = "round";
+    ctx.stroke();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.ClampToEdgeWrapping; texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.colorSpace = THREE.SRGBColorSpace; texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter; texture.magFilter = THREE.LinearFilter;
+  return texture;
+}
+
 function makeWaterNormalTexture(size = 256): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = size; canvas.height = size;
@@ -690,6 +714,20 @@ function createAirportGround(scene: THREE.Scene, grassTexture: THREE.Texture, as
   });
   const runway = addBox(scene, [54, 0.34, 1450], [0, 0.08, 0], asphalt, { cast: false });
   runway.receiveShadow = true;
+  // Layer subtle rubber deposits into the touchdown zones at both runway ends.
+  const rubberTexture = makeRubberMarkTexture();
+  const rubberMaterial = new THREE.MeshBasicMaterial({
+    map: rubberTexture, transparent: true, opacity: 0.62, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -1, side: THREE.DoubleSide
+  });
+  for (const end of [-1, 1]) {
+    for (const offset of [-2.6, 2.6]) {
+      const mark = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 178), rubberMaterial.clone());
+      mark.rotation.x = -Math.PI / 2;
+      mark.position.set(offset, 0.257, end * 356);
+      scene.add(mark);
+    }
+  }
   addBox(scene, [74, 0.18, 1470], [0, -0.03, 0], makeMaterial(0x5d6362, 1), { cast: false });
   const white = makeMaterial(0xe8e9df, 0.9);
   const yellow = makeMaterial(0xe0b83e, 0.92);
@@ -827,7 +865,7 @@ function createAirportFurniture(scene: THREE.Scene) {
 export function createAirportWorld(scene: THREE.Scene): AirportWorld {
   scene.environment = makeAirportEnvironmentMap();
   const grassTexture = makeNoiseTexture("grass");
-  grassTexture.repeat.set(12, 12);
+  grassTexture.repeat.set(44, 50);
   const asphaltTexture = makeNoiseTexture("asphalt");
   asphaltTexture.repeat.set(2.5, 24);
   const terrainTexture = makeSatelliteTerrainTexture();
@@ -879,13 +917,13 @@ export function createAirportWorld(scene: THREE.Scene): AirportWorld {
   }
   terrainGeometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   terrainGeometry.computeVertexNormals();
-  const terrainDetail = terrainTexture.clone();
+  const terrainDetail = grassTexture.clone();
   terrainDetail.colorSpace = THREE.NoColorSpace;
   const terrain = new THREE.Mesh(
     terrainGeometry,
     new THREE.MeshStandardMaterial({
-      map: terrainTexture, roughness: 0.97, roughnessMap: terrainDetail,
-      bumpMap: terrainDetail, bumpScale: 0.055, metalness: 0, vertexColors: true
+      map: terrainTexture, roughness: 0.98, roughnessMap: terrainDetail,
+      bumpMap: terrainDetail, bumpScale: 0.085, metalness: 0, vertexColors: true
     })
   );
   terrain.receiveShadow = true;
