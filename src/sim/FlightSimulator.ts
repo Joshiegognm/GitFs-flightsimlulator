@@ -764,17 +764,16 @@ export class FlightSimulator {
     const nextClearance = this.position.y - nextGroundY - (GROUND_CLEARANCE - this.gearCompression);
     if (!this.onGround && nextClearance <= 0) {
       const sinkRate = Math.max(0, -this.velocity.y);
+      this.gearCompression = this.gearDown
+        ? THREE.MathUtils.clamp(0.13 + sinkRate * 0.03, 0, 0.32)
+        : 0;
       this.position.y = nextGroundY + GROUND_CLEARANCE - this.gearCompression;
       this.velocity.y = 0;
       this.verticalSpeed = 0;
       this.onGround = true;
       this.pitchRate *= 0.25;
       this.rollRate *= 0.2;
-      if (this.gearDown && sinkRate <= A320.maxSink) {
-        this.onFlightEvent("landing", this.getTelemetry());
-      } else if (!this.gearDown || sinkRate > A320.maxSink) {
-        this.onFlightEvent("landing", this.getTelemetry());
-      }
+      this.onFlightEvent("landing", this.getTelemetry());
     }
 
     if (this.onGround && this.velocity.length() < 0.3) {
