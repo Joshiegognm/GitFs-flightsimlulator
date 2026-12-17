@@ -77,7 +77,7 @@ function addRoad(
     positions.push(point.x - side.x, y, point.z - side.z);
     if (i < segments) {
       const a = i * 2;
-      indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
     }
   }
   const geometry = new THREE.BufferGeometry();
