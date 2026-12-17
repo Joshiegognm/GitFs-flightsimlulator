@@ -168,6 +168,7 @@ export default function App() {
         <span>ARROWS <b>·</b> PITCH / BANK</span>
         <span>A / D <b>·</b> YAW</span>
         <span>W / S <b>·</b> THROTTLE</span>
+        <span>SPACE <b>·</b> BRAKE</span>
         <span className="hint-right">3D ENVIRONMENT PREVIEW</span>
       </footer>
     </main>

@@ -45,6 +45,7 @@ The server serves the Vite production build from the dist directory.
 | Arrow Left / Right | Bank left / right |
 | A / D | Ground steering / yaw |
 | W / S | Increase / decrease throttle |
+| Space | Brake |
 | Request Pushback | Retract the jet bridge and move the aircraft away from the stand |
 | Reset to Gate | Return the aircraft and jet bridge to stand 01 |
 

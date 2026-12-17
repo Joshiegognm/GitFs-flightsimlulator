@@ -65,9 +65,26 @@ function addRoad(
   y = 0.035
 ) {
   const curve = new THREE.CatmullRomCurve3(points);
-  const geometry = new THREE.TubeGeometry(curve, Math.max(32, points.length * 12), width / 2, 6, false);
+  const segments = Math.max(32, points.length * 12);
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments;
+    const point = curve.getPointAt(t);
+    const tangent = curve.getTangentAt(t).normalize();
+    const side = new THREE.Vector3(-tangent.z, 0, tangent.x).multiplyScalar(width / 2);
+    positions.push(point.x + side.x, y, point.z + side.z);
+    positions.push(point.x - side.x, y, point.z - side.z);
+    if (i < segments) {
+      const a = i * 2;
+      indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
   const road = new THREE.Mesh(geometry, material);
-  road.position.y = y;
   road.receiveShadow = true;
   parent.add(road);
   return road;
@@ -703,7 +720,7 @@ export function createFlightWorld(mount: HTMLElement, onTelemetry: TelemetrySink
   }
 
   function updateFlight(delta: number) {
-    if (state.pushback !== "complete" && state.pushback !== "idle") return;
+    if (state.pushback !== "complete") return;
 
     const keys = state.keys;
     if (keys.has("w")) state.throttle = Math.min(1, state.throttle + delta * 0.24);
@@ -723,8 +740,13 @@ export function createFlightWorld(mount: HTMLElement, onTelemetry: TelemetrySink
       state.yaw += Math.sin(state.roll) * delta * Math.min(0.5, state.speed / 180);
     }
 
-    if (state.throttle > 0.01) state.speed = Math.min(165, state.speed + state.throttle * 5.2 * delta);
-    else state.speed = Math.max(0, state.speed - delta * (state.airborne ? 0.45 : 2.0));
+    if (keys.has(" ")) {
+      state.speed = Math.max(0, state.speed - delta * (state.airborne ? 2.5 : 24));
+    } else if (state.throttle > 0.01) {
+      state.speed = Math.min(165, state.speed + state.throttle * 5.2 * delta);
+    } else {
+      state.speed = Math.max(0, state.speed - delta * (state.airborne ? 0.45 : 2.0));
+    }
 
     if (!state.airborne && state.speed > 125 && state.pitch > 0.06) {
       state.airborne = true;
