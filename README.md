@@ -118,4 +118,8 @@ The A320 prototype uses a force-based flight model with air-density variation, w
 
 Flight controls include assisted and realistic handling profiles. Pitch, roll and yaw can be inverted independently in the in-flight settings panel; the choices are saved locally. On touch devices, drag the pitch/roll stick (down = nose up by default) and use the rudder buttons. The chase camera supports left-drag orbit and scroll zoom; C switches between chase and cockpit views.
 
-Textures are generated locally at runtime: procedural grass/asphalt detail, field-like terrain mosaics, roughness and bump detail for paved surfaces, rubber deposits in runway touchdown zones, aircraft panel textures, and a wave-normal water surface using a generated reflection environment. They are not live satellite imagery or surveyed airport materials.
+Textures are generated locally at runtime: lower-contrast field mosaics, more natural grass variation, restrained runway wear, pavement roughness and bump detail, softened aircraft panel markings, and water with subtle wave normals. A seamless generated tropical sky is used for scene atmosphere and material reflections. These are procedural visuals, not live satellite imagery or surveyed airport materials.
+
+## Visual polish pass
+
+The latest visual pass reduces the over-sharp procedural patterns and hard reflections. It adds a seamless equirectangular sky environment, more balanced sunlight and exposure, softer terrain and runway texture contrast, smaller touchdown tyre marks, smoother tree crowns with colour variation, and rounded cockpit / passenger glazing. The A320 control surfaces have also been made more restrained so they sit closer to the wing and tail surfaces.
