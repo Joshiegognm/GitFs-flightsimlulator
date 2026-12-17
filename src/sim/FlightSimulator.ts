@@ -452,6 +452,19 @@ export class FlightSimulator {
       1
     );
 
+    const surfaces = this.aircraft.userData.controlSurfaces as {
+      leftAileron?: THREE.Object3D;
+      rightAileron?: THREE.Object3D;
+      elevator?: THREE.Object3D;
+      rudder?: THREE.Object3D;
+    } | undefined;
+    if (surfaces) {
+      if (surfaces.elevator) surfaces.elevator.rotation.x = -pitchInput * 0.24;
+      if (surfaces.leftAileron) surfaces.leftAileron.rotation.x = -rollInput * 0.22;
+      if (surfaces.rightAileron) surfaces.rightAileron.rotation.x = rollInput * 0.22;
+      if (surfaces.rudder) surfaces.rudder.rotation.y = yawInput * 0.24;
+    }
+
     const steps = Math.min(5, Math.max(1, Math.ceil(dt / 0.012)));
     const h = dt / steps;
     for (let i = 0; i < steps; i += 1) {
