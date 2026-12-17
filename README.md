@@ -1,70 +1,107 @@
-# Kingston Coastal Flight Simulator
+# Airtransit Flight Simulator — first-version port
 
-A full-stack, single-airport flight-simulator prototype. The first phase is deliberately focused on the 3D environment and a single controllable narrow-body aircraft.
+Airtransit is a browser-based, full-stack flight-simulation project. This port intentionally preserves the first playable milestone: one coastal airport, one controllable aircraft, a handcrafted airport environment and a small persistent flight-services API.
 
-## Phase 01 scope
+## First playable slice
 
-- One fictional Jamaica-inspired coastal airport, with a single runway and parallel taxiway.
-- Terminal, gate stand, jet bridge, control tower, hangars, apron markings, runway lighting and service vehicles.
-- Procedural grass and asphalt textures, low-rise town blocks, access roads, tropical palms and broadleaf trees.
-- One player aircraft with simplified pitch, roll, yaw, throttle and take-off physics.
-- Pushback is an explicit pilot command. The jet bridge stays attached and stationary until the backend approves a pushback request.
-- Express API for airport configuration, session status, reset and pushback commands.
-- Three.js scene rendering with capped device pixel ratio and soft directional shadows.
+- **Airport:** Norman Manley International Airport (MKJP), Kingston, Jamaica. The environment is a custom, locally generated interpretation for the simulator rather than a survey-accurate airport reconstruction.
+- **Flyable aircraft:** one A320-style narrow-body jet. A few stationary aircraft provide apron activity; they are not separately flyable.
+- **Start positions:** gate stand or runway 12.
+- **Airport detail:** runway and threshold paint, runway edge lights, taxiway centerlines and blue edge lights, apron stands, terminal glazing, a control tower, service buildings, support vehicles and static aircraft.
+- **Gate operation:** the passenger boarding bridge starts retracted. It moves only after a user request while the aircraft is parked at the designated stand. It does not automatically chase or attach to a moving aircraft.
+- **Scenery:** a coastal terrain mesh, water, procedural grass and asphalt textures, instanced grass blades, palm trees, broadleaf trees, flowering trees, pines, roadside detail and a small city district.
+- **Lighting:** directional sunlight, hemisphere fill, a restrained ambient contribution, tone mapping, soft shadow maps and distance fog.
+- **Full-stack services:** an Express API provides airport/aircraft configuration, a persisted pilot session and a local flight-event log. Data is stored under .data/ and is intentionally ignored by Git.
 
-The airport is a visual prototype, not a geographically surveyed reconstruction of a real airport. Aircraft handling is intentionally simplified and is not a certified flight-dynamics model.
-
-## Requirements
-
-- Node.js 20.19+ or 22.12+
-- npm
+The airport, aircraft and most environmental objects are generated from code. No paid model packs or external 3D asset downloads are required for the first slice.
 
 ## Run locally
 
-~~~bash
+Requires Node.js 20 or newer.
+
+~~~
 npm install
 npm run dev
 ~~~
 
-Vite runs at http://localhost:5173 and proxies /api to the Express server at http://localhost:3001.
+The Vite client runs on **5173** and the Express API runs on **3001**. Open the Vite URL shown by the terminal.
+
+### GitHub Codespaces
+
+1. Open this repository in a Codespace.
+2. In the terminal, run npm install.
+3. Run npm run dev.
+4. Open the forwarded **5173** port in the Ports tab. The client proxies /api requests to the API service on port **3001**.
+
+The Vite server binds to 0.0.0.0, so the forwarded preview is reachable from the browser. Port 3001 does not need to be made public.
 
 ## Production build
 
-~~~bash
+~~~
 npm run build
 npm start
 ~~~
 
-The server serves the Vite production build from the dist directory.
+The build creates the client in dist/. The Express server serves that build and the API from the same origin.
 
-## Controls
+## Flight controls
 
 | Input | Action |
-| --- | --- |
-| Arrow Up / Down | Pitch up / down |
-| Arrow Left / Right | Bank left / right |
-| A / D | Ground steering / yaw |
-| W / S | Increase / decrease throttle |
-| Space | Brake |
-| Request Pushback | Retract the jet bridge and move the aircraft away from the stand |
-| Reset to Gate | Return the aircraft and jet bridge to stand 01 |
+|---|---|
+| W / S | Pitch up / down |
+| A / D | Bank left / right |
+| Q / E | Rudder / ground steering |
+| Shift | Increase throttle |
+| Ctrl | Decrease throttle |
+| Space | Apply wheel brakes while held |
+| C | Toggle chase / cinematic camera |
+| Mouse wheel | Zoom camera |
+| On-screen slider | Set throttle |
+| Parking brake button | Toggle wheel brakes |
+| Request jet bridge | Deploy/retract the bridge when stationary at stand 01 |
 
-## API
+To depart from the gate, release the parking brake if set, increase throttle, and steer away from the terminal. For a runway start, build speed along runway 12 and gently raise the nose near takeoff speed. The flight model is deliberately simplified and is a starting point for later aerodynamic work, not a certified aircraft-performance model.
 
-- GET /api/health
-- GET /api/config
-- GET /api/session
-- POST /api/commands/pushback
-- POST /api/commands/reset
-- POST /api/session/status
+## Project layout
 
-## Planned next phases
+~~~
+src/
+  App.tsx                 Launch screen and in-flight HUD
+  components/
+    FlightCanvas.tsx      Three.js canvas lifecycle
+  shared/
+    types.ts              Shared client/server data contracts
+  sim/
+    aircraft.ts           Procedural aircraft geometry
+    world.ts              Airport, terrain, trees, city and lighting scene
+    FlightSimulator.ts    Input, simplified flight dynamics and camera
+  main.tsx
+  styles.css
+server/
+  index.ts                Express API and local persistence
+docs/
+  ROADMAP.md
+~~~
 
-1. Improve aircraft handling, ground steering, braking, flaps and cockpit instrumentation.
-2. Add higher-detail airport assets, environmental decals, PBR materials and performance profiling.
-3. Add proper airport/terrain data and a selectable location.
-4. Expand the map, then add additional airports and the broader simulator UI.
+## API endpoints
 
-## Performance notes
+- GET /api/health — service health.
+- GET /api/config — airport and aircraft metadata.
+- GET /api/session and PUT /api/session — read or update pilot callsign and preferred start.
+- GET /api/flights — recent flight events.
+- POST /api/flights — log session start, takeoff or landing.
 
-The scene uses procedural geometry and textures, no external model downloads, capped pixel ratio, and a limited shadow map. It is a prototype and should still be profiled on lower-end Chromebooks before adding more scenery density.
+## Development notes
+
+- Keep the first milestone focused on visual quality, airport layout and one reliable aircraft.
+- Prefer instanced meshes for repeated foliage, grass and facade elements to control draw calls.
+- Keep the scene playable on integrated graphics: cap device pixel ratio, use a single primary shadow-casting sun, and profile before increasing foliage or shadow-map density.
+- Keep the jet bridge command-driven. Do not add proximity-based automatic movement.
+- Avoid adding map/airport selection complexity until the current airport has a stable visual baseline.
+
+See docs/ROADMAP.md for the staged expansion plan.
+
+
+## Port notes
+
+This implementation is ported from the original first playable Airtransit simulator commit `47d01c6` (not the later Jamaica-wide terrain expansion or fictional-world rewrite). The target repository keeps its existing React 19 / Three.js 0.180 / Vite 7 toolchain; the original simulator modules and user experience are retained.

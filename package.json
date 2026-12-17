@@ -1,13 +1,12 @@
 {
-  "name": "kingston-airport-flight-simulator",
+  "name": "airtransit-flight-simulator",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "concurrently -k \"npm:server:dev\" \"npm:client:dev\"",
-    "server:dev": "tsx watch server/index.ts",
-    "client:dev": "vite --host 0.0.0.0",
+    "dev": "concurrently -k \"vite --host 0.0.0.0\" \"tsx watch server/index.ts\"",
     "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
     "start": "tsx server/index.ts",
     "preview": "vite preview --host 0.0.0.0"
   },
@@ -28,5 +27,9 @@
     "tsx": "^4.20.5",
     "typescript": "~5.9.2",
     "vite": "^7.1.5"
+  },
+  "description": "First-version Airtransit single-airport simulator: Norman Manley International Airport, one A320 and persistent flight services.",
+  "engines": {
+    "node": ">=20.0.0"
   }
 }
