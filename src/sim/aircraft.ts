@@ -80,7 +80,7 @@ function createWingTexture() {
   }
   context.fillStyle = "#bac4c5";
   context.fillRect(0, 0, canvas.width, 25);
-  context.strokeStyle = "rgba(46,61,70,0.52)";
+  context.strokeStyle = "rgba(46,61,70,0.24)";
   context.lineWidth = 3;
   context.beginPath();
   context.moveTo(0, 28); context.lineTo(canvas.width, 28);
@@ -88,18 +88,18 @@ function createWingTexture() {
   context.moveTo(0, 432); context.lineTo(canvas.width, 432);
   context.stroke();
   for (const x of [115, 320, 525, 730, 920]) {
-    context.strokeStyle = "rgba(55,70,77,0.48)";
+    context.strokeStyle = "rgba(55,70,77,0.2)";
     context.lineWidth = 2;
     context.strokeRect(x, 175, 115, 150);
     context.strokeRect(x + 10, 188, 95, 124);
   }
-  context.strokeStyle = "rgba(57,72,80,0.38)";
+  context.strokeStyle = "rgba(57,72,80,0.2)";
   context.lineWidth = 1.5;
   for (let x = 45; x < 1000; x += 52) {
     context.beginPath(); context.moveTo(x, 32); context.lineTo(x + 7, 95); context.stroke();
   }
-  context.fillStyle = "rgba(43,57,64,0.4)";
-  for (let i = 0; i < 180; i += 1) {
+  context.fillStyle = "rgba(43,57,64,0.18)";
+  for (let i = 0; i < 110; i += 1) {
     context.beginPath();
     context.arc(random() * canvas.width, 120 + random() * 330, 1.4, 0, Math.PI * 2);
     context.fill();
