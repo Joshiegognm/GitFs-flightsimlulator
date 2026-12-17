@@ -37,8 +37,7 @@ const emptyTelemetry: Telemetry = {
   pitchDeg: 0,
   rollDeg: 0,
   flaps: 1,
-  assistedFlight: true,
-  parkingBrake: true
+  assistedFlight: true
 };
 
 type ApiStatus = "checking" | "online" | "offline";
