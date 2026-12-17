@@ -158,6 +158,7 @@ export class FlightSimulator {
     this.canvas.addEventListener("pointercancel", this.handlePointerUp);
     this.canvas.addEventListener("wheel", this.handleWheel, { passive: false });
     this.canvas.addEventListener("dblclick", this.resetCamera);
+    this.canvas.style.cursor = "grab";
 
     this.handleResize();
     this.updateCamera(1);
@@ -622,7 +623,12 @@ export class FlightSimulator {
       pitchAcceleration -= (alpha - stallAlpha * 0.92) * 10;
     }
 
+    this.pitchRate += pitchAcceleration * dt;
+    this.rollRate += rollAcceleration * dt;
+    this.yawRate += yawAcceleration * dt;
+
     if (this.onGround) {
+      // Nose-wheel steering takes authority over the yaw rate while the tyres are loaded.
       const wheelSpeed = this.velocity.dot(this.forward);
       const steerInput = yawInput + rollInput * 0.5;
       const steeringAngle = steerInput * 0.85 /
@@ -631,10 +637,6 @@ export class FlightSimulator {
       this.yawRate += (targetYawRate - this.yawRate) * Math.min(1, dt * 8);
       this.rollRate = 0;
     }
-
-    this.pitchRate += pitchAcceleration * dt;
-    this.rollRate += rollAcceleration * dt;
-    this.yawRate += yawAcceleration * dt;
 
     this.deltaQuaternion.setFromAxisAngle(AXIS_X, this.pitchRate * dt);
     this.aircraft.quaternion.multiply(this.deltaQuaternion);

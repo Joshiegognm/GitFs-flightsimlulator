@@ -51,13 +51,18 @@ The build creates the client in dist/. The Express server serves that build and 
 | W / S | Pitch up / down |
 | A / D | Bank left / right |
 | Q / E | Rudder / ground steering |
-| Shift | Increase throttle |
-| Ctrl | Decrease throttle |
-| Space | Apply wheel brakes while held |
-| C | Toggle chase / cinematic camera |
-| Mouse wheel | Zoom camera |
+| Shift / Ctrl | Increase / decrease throttle |
+| Space / B | Apply wheel brakes while held |
+| X | Toggle parking brake |
+| Z | Reverse thrust while held on the ground |
+| F / V | Increase / decrease flaps |
+| G | Retract / extend landing gear in flight |
+| C | Switch chase / cockpit camera |
+| Left mouse drag | Orbit external chase camera |
+| Mouse wheel | Zoom external chase camera |
 | On-screen slider | Set throttle |
-| Parking brake button | Toggle wheel brakes |
+| Flight controls panel | Assisted / realistic handling and independent pitch, roll and yaw inversion |
+| Mobile touch stick | Pitch / roll, with on-screen rudder buttons |
 | Request jet bridge | Deploy/retract the bridge when stationary at stand 01 |
 
 To depart from the gate, release the parking brake if set, increase throttle, and steer away from the terminal. For a runway start, build speed along runway 12 and gently raise the nose near takeoff speed. The flight model is deliberately simplified and is a starting point for later aerodynamic work, not a certified aircraft-performance model.
