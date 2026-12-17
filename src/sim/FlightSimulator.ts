@@ -55,11 +55,13 @@ export class FlightSimulator {
 
   private animationFrame = 0;
   private telemetryElapsed = 0;
+  private elapsedTime = 0;
   private previousTime = 0;
   private disposed = false;
 
   private readonly position = new THREE.Vector3();
   private readonly velocity = new THREE.Vector3();
+  private readonly wind = new THREE.Vector3(4.2, 0, 0);
   private readonly forward = new THREE.Vector3(0, 0, -1);
   private readonly up = new THREE.Vector3(0, 1, 0);
   private readonly right = new THREE.Vector3(1, 0, 0);
@@ -88,6 +90,7 @@ export class FlightSimulator {
   private reverseThrust = false;
   private gearDown = true;
   private gearFraction = 1;
+  private gearCompression = 0;
   private flaps = 1;
   private airborneTime = 0;
 
@@ -367,6 +370,7 @@ export class FlightSimulator {
     this.reverseThrust = false;
     this.gearDown = true;
     this.gearFraction = 1;
+    this.gearCompression = 0;
     this.flaps = 1;
     this.bridgeDeployed = false;
     this.airborneTime = 0;
@@ -401,6 +405,12 @@ export class FlightSimulator {
 
   private update(delta: number) {
     const dt = Math.max(0.001, delta);
+    this.elapsedTime += dt;
+    this.wind.set(
+      4.2 + Math.sin(this.elapsedTime * 0.13) * 1.1,
+      0,
+      Math.sin(this.elapsedTime * 0.09 + 1.4) * 0.7
+    );
 
     const throttleUp = this.pressed.has("ShiftLeft") || this.pressed.has("ShiftRight");
     const throttleDown = this.pressed.has("ControlLeft") || this.pressed.has("ControlRight");
@@ -454,6 +464,7 @@ export class FlightSimulator {
       Math.min(Math.abs(targetGearFraction - this.gearFraction), dt * 0.22);
     if (this.gearGroup) {
       this.gearGroup.scale.y = 0.04 + 0.96 * this.gearFraction;
+      this.gearGroup.position.y = this.gearCompression;
       this.gearGroup.visible = this.gearFraction > 0.02;
     }
 
@@ -475,13 +486,13 @@ export class FlightSimulator {
     yawInput: number
   ) {
     const groundY = this.world.getGroundHeight(this.position.x, this.position.z);
-    const clearance = this.position.y - groundY - GROUND_CLEARANCE;
+    const clearance = this.position.y - groundY - (GROUND_CLEARANCE - this.gearCompression);
 
     this.forward.set(0, 0, -1).applyQuaternion(this.aircraft.quaternion).normalize();
     this.up.set(0, 1, 0).applyQuaternion(this.aircraft.quaternion).normalize();
     this.right.set(1, 0, 0).applyQuaternion(this.aircraft.quaternion).normalize();
 
-    this.airVelocity.copy(this.velocity);
+    this.airVelocity.copy(this.velocity).sub(this.wind);
     const speed = this.airVelocity.length();
     const rho = 1.225 * Math.exp(-Math.max(0, this.position.y) / 8500);
     const dynamicPressure = 0.5 * rho * speed * speed;
@@ -511,8 +522,9 @@ export class FlightSimulator {
     cl = THREE.MathUtils.clamp(cl, -0.45, clMax);
     const stalled = alpha > stallAlpha && speed > 8 && clearance > 1;
 
+    const groundEffect = 1 - 0.18 * (1 - THREE.MathUtils.smoothstep(Math.max(0, clearance), 0, 16));
     let cd = A320.zeroLiftDrag +
-      (1 / (Math.PI * A320.aspectRatio * A320.oswald)) * cl * cl +
+      (1 / (Math.PI * A320.aspectRatio * A320.oswald)) * cl * cl * groundEffect +
       flapDrag +
       0.018 * this.gearFraction;
     const overspeed = speed > A320.maxSpeed;
@@ -532,12 +544,12 @@ export class FlightSimulator {
     this.force.set(0, -A320.mass * GRAVITY, 0);
     let liftMagnitude = 0;
     if (speed > 1 && dynamicPressure > 0) {
-      const velocityDirection = this.temporary.copy(this.velocity).normalize();
+      const velocityDirection = this.temporary.copy(this.airVelocity).normalize();
       this.liftDirection.copy(this.up)
         .addScaledVector(velocityDirection, -this.up.dot(velocityDirection));
       if (this.liftDirection.lengthSq() > 1e-6) {
         this.liftDirection.normalize();
-        liftMagnitude = dynamicPressure * A320.wingArea * cl;
+        liftMagnitude = dynamicPressure * A320.wingArea * cl * (1 + 0.035 * (1 - groundEffect));
         this.force.addScaledVector(this.liftDirection, liftMagnitude);
       }
       this.force.addScaledVector(velocityDirection, -dynamicPressure * A320.wingArea * cd);
@@ -585,6 +597,11 @@ export class FlightSimulator {
       );
     }
 
+    const flareFactor = this.gearDown && !this.onGround
+      ? 1 - THREE.MathUtils.smoothstep(Math.max(0, clearance), 1.5, 10)
+      : 0;
+    if (this.velocity.y < -0.6) alphaTrim += flareFactor * 0.035;
+
     const gLimit = THREE.MathUtils.clamp(
       (A320.stallClean * A320.stallClean) / Math.max(speed * speed, 1),
       0.12,
@@ -593,8 +610,11 @@ export class FlightSimulator {
     const pitchCommand = Math.min(A320.alphaCommand, stallAlpha * 0.85) *
       (this.controlSettings.assistedFlight ? 1 : Math.max(gLimit, 0.35));
     const pitchGain = 4 * 1.6 + 1.5;
+    const rotationAuthority = this.onGround
+      ? THREE.MathUtils.smoothstep(speed, 28, 58)
+      : 1;
     let pitchAcceleration =
-      (pitchInput * pitchCommand * (pitchInput > 0 ? 1 : 0.8) + alphaTrim - alpha) *
+      (pitchInput * rotationAuthority * pitchCommand * (pitchInput > 0 ? 1 : 0.8) + alphaTrim - alpha) *
       pitchGain * effectiveControl;
     pitchAcceleration -= this.pitchRate * (2.2 + 1.2 * Math.sqrt(pitchGain));
 
@@ -607,7 +627,7 @@ export class FlightSimulator {
     }
 
     let yawAcceleration =
-      yawInput * 0.45 * effectiveness -
+      yawInput * 0.38 * effectiveness -
       this.yawRate * 3.2 +
       (this.controlSettings.assistedFlight ? 4.2 : 2.6) * beta *
         Math.min(effectiveness, 1.2);
@@ -623,9 +643,9 @@ export class FlightSimulator {
       pitchAcceleration -= (alpha - stallAlpha * 0.92) * 10;
     }
 
-    this.pitchRate += pitchAcceleration * dt;
-    this.rollRate += rollAcceleration * dt;
-    this.yawRate += yawAcceleration * dt;
+    this.pitchRate = THREE.MathUtils.clamp(this.pitchRate + pitchAcceleration * dt, -0.16, 0.16);
+    this.rollRate = THREE.MathUtils.clamp(this.rollRate + rollAcceleration * dt, -0.62, 0.62);
+    this.yawRate = THREE.MathUtils.clamp(this.yawRate + yawAcceleration * dt, -0.34, 0.34);
 
     if (this.onGround) {
       // Nose-wheel steering takes authority over the yaw rate while the tyres are loaded.
@@ -656,8 +676,18 @@ export class FlightSimulator {
 
     const wasAirborne = !this.onGround;
     if (contact) {
+      const impactSinkRate = Math.max(0, -this.velocity.y);
+      const suspensionTarget = this.gearDown
+        ? THREE.MathUtils.clamp(
+            (normalForce / (A320.mass * GRAVITY)) * 0.13 + impactSinkRate * 0.03,
+            0,
+            0.32
+          )
+        : 0;
+      this.gearCompression +=
+        (suspensionTarget - this.gearCompression) * Math.min(1, dt * 18);
       this.onGround = true;
-      this.position.y = groundY + GROUND_CLEARANCE;
+      this.position.y = groundY + GROUND_CLEARANCE - this.gearCompression;
       this.velocity.y = 0;
       this.verticalSpeed = 0;
 
@@ -694,13 +724,14 @@ export class FlightSimulator {
         this.velocity.y = Math.max(0, this.force.y / A320.mass * dt);
         this.onFlightEvent("takeoff", this.getTelemetry());
       } else if (wasAirborne) {
-        this.position.y = groundY + GROUND_CLEARANCE;
+        this.position.y = groundY + GROUND_CLEARANCE - this.gearCompression;
         this.onGround = true;
         this.onFlightEvent("landing", this.getTelemetry());
       } else {
-        this.position.y = groundY + GROUND_CLEARANCE;
+        this.position.y = groundY + GROUND_CLEARANCE - this.gearCompression;
       }
     } else {
+      this.gearCompression += (0 - this.gearCompression) * Math.min(1, dt * 7);
       if (this.onGround) {
         this.onGround = false;
         this.airborneTime = 0;
@@ -716,10 +747,10 @@ export class FlightSimulator {
     this.position.addScaledVector(this.velocity, dt);
 
     const nextGroundY = this.world.getGroundHeight(this.position.x, this.position.z);
-    const nextClearance = this.position.y - nextGroundY - GROUND_CLEARANCE;
+    const nextClearance = this.position.y - nextGroundY - (GROUND_CLEARANCE - this.gearCompression);
     if (!this.onGround && nextClearance <= 0) {
       const sinkRate = Math.max(0, -this.velocity.y);
-      this.position.y = nextGroundY + GROUND_CLEARANCE;
+      this.position.y = nextGroundY + GROUND_CLEARANCE - this.gearCompression;
       this.velocity.y = 0;
       this.verticalSpeed = 0;
       this.onGround = true;
@@ -785,8 +816,8 @@ export class FlightSimulator {
 
   private getTelemetry(): Telemetry {
     const groundY = this.world.getGroundHeight(this.position.x, this.position.z);
-    const altitudeAgl = Math.max(0, this.position.y - groundY - GROUND_CLEARANCE);
-    const speed = this.velocity.length();
+    const altitudeAgl = Math.max(0, this.position.y - groundY - (GROUND_CLEARANCE - this.gearCompression));
+    const speed = this.onGround ? this.velocity.length() : this.velocity.clone().sub(this.wind).length();
     const speedKt = speed * METRES_PER_SECOND_TO_KNOTS;
     const euler = new THREE.Euler().setFromQuaternion(this.aircraft.quaternion, "YXZ");
     const heading = ((360 - THREE.MathUtils.radToDeg(euler.y)) % 360 + 360) % 360;
