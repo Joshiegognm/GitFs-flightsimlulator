@@ -236,6 +236,34 @@ export function createAircraftModel(liveryColor: THREE.ColorRepresentation = 0x2
   );
   tailplane.castShadow = true;
 
+  // Movable A320 control surfaces; their deflection is driven by the flight model.
+  const controlSurfaceMat = mat(0xaab5b7, 0.48, 0.2);
+  const leftAileron = add(
+    aircraft,
+    new THREE.BoxGeometry(9.2, 0.14, 2.15),
+    controlSurfaceMat,
+    [-22.4, -0.28, 4.45]
+  );
+  const rightAileron = add(
+    aircraft,
+    new THREE.BoxGeometry(9.2, 0.14, 2.15),
+    controlSurfaceMat,
+    [22.4, -0.28, 4.45]
+  );
+  const elevator = add(
+    aircraft,
+    new THREE.BoxGeometry(23.2, 0.14, 2.15),
+    controlSurfaceMat,
+    [0, -0.12, 15.65]
+  );
+  const rudder = add(
+    aircraft,
+    new THREE.BoxGeometry(0.14, 6.2, 1.0),
+    liveryMat,
+    [0, 5.45, 13.25]
+  );
+  aircraft.userData.controlSurfaces = { leftAileron, rightAileron, elevator, rudder };
+
   const finShape = new THREE.Shape();
   finShape.moveTo(-2.3, 1.2);
   finShape.lineTo(2.3, 1.2);
