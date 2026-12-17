@@ -509,9 +509,10 @@ export class FlightSimulator {
     const speed = this.airVelocity.length();
     const rho = 1.225 * Math.exp(-Math.max(0, this.position.y) / 8500);
     const dynamicPressure = 0.5 * rho * speed * speed;
-    const forwardSpeed = this.velocity.dot(this.forward);
-    const verticalBodySpeed = this.velocity.dot(this.up);
-    const sideSpeed = this.velocity.dot(this.right);
+    // Aerodynamic angles must use airflow relative to the aircraft, not ground track.
+    const forwardSpeed = this.airVelocity.dot(this.forward);
+    const verticalBodySpeed = this.airVelocity.dot(this.up);
+    const sideSpeed = this.airVelocity.dot(this.right);
 
     let alpha = 0;
     let beta = 0;
@@ -566,7 +567,7 @@ export class FlightSimulator {
         this.force.addScaledVector(this.liftDirection, liftMagnitude);
       }
       this.force.addScaledVector(velocityDirection, -dynamicPressure * A320.wingArea * cd);
-      this.force.addScaledVector(this.right, -dynamicPressure * A320.wingArea * 1.4 * beta);
+      this.force.addScaledVector(this.right, -dynamicPressure * A320.wingArea * 1.9 * beta);
     }
     this.force.addScaledVector(this.forward, thrust);
 
@@ -640,8 +641,8 @@ export class FlightSimulator {
     }
 
     let yawAcceleration =
-      yawInput * 0.38 * effectiveness -
-      this.yawRate * 3.2 +
+      yawInput * 0.5 * effectiveness -
+      this.yawRate * 3.5 +
       (this.controlSettings.assistedFlight ? 4.2 : 2.6) * beta *
         Math.min(effectiveness, 1.2);
 
