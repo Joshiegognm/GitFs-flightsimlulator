@@ -71,16 +71,16 @@ function makeNoiseTexture(kind: "grass" | "asphalt", size = 1024): THREE.CanvasT
       ctx.beginPath(); ctx.arc(random() * size, random() * size, 1 + random() * 2.8, 0, Math.PI * 2); ctx.fill();
     }
   } else {
-    ctx.globalAlpha = 0.16;
-    for (let i = 0; i < 480; i += 1) {
+    ctx.globalAlpha = 0.1;
+    for (let i = 0; i < 320; i += 1) {
       const y = random() * size, x = random() * size;
       ctx.strokeStyle = random() > 0.5 ? "#9da6a3" : "#222b2d";
-      ctx.lineWidth = 0.5 + random() * 1.3;
+      ctx.lineWidth = 0.45 + random() * 0.85;
       ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 3 + random() * 38, y + (random() - 0.5) * 2); ctx.stroke();
     }
     ctx.globalAlpha = 1;
-    for (let i = 0; i < 4000; i += 1) {
-      ctx.fillStyle = random() > 0.5 ? "rgba(192,192,183,0.12)" : "rgba(16,21,23,0.15)";
+    for (let i = 0; i < 1500; i += 1) {
+      ctx.fillStyle = random() > 0.5 ? "rgba(192,192,183,0.08)" : "rgba(16,21,23,0.08)";
       ctx.fillRect(random() * size, random() * size, 0.5 + random() * 2.1, 0.5 + random() * 1.3);
     }
     ctx.strokeStyle = "rgba(18,23,25,0.22)";
@@ -88,11 +88,7 @@ function makeNoiseTexture(kind: "grass" | "asphalt", size = 1024): THREE.CanvasT
     for (let y = 96; y < size; y += 192) {
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(size, y + (random() - 0.5) * 5); ctx.stroke();
     }
-    ctx.fillStyle = "rgba(15,18,19,0.13)";
-    for (let lane = 0; lane < 6; lane += 1) {
-      const x = size * (0.22 + lane * 0.105);
-      ctx.fillRect(x, 80, 8 + random() * 8, size - 160);
-    }
+    // Keep the broad runway surface neutral; tyre wear is localized at touchdown zones.
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = THREE.RepeatWrapping;
@@ -742,14 +738,14 @@ function createAirportGround(scene: THREE.Scene, grassTexture: THREE.Texture, as
   // Layer subtle rubber deposits into the touchdown zones at both runway ends.
   const rubberTexture = makeRubberMarkTexture();
   const rubberMaterial = new THREE.MeshBasicMaterial({
-    map: rubberTexture, transparent: true, opacity: 0.62, depthWrite: false,
+    map: rubberTexture, transparent: true, opacity: 0.24, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -1, side: THREE.DoubleSide
   });
   for (const end of [-1, 1]) {
-    for (const offset of [-2.6, 2.6]) {
-      const mark = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 178), rubberMaterial.clone());
+    for (const offset of [-4.6, 4.6]) {
+      const mark = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 108), rubberMaterial.clone());
       mark.rotation.x = -Math.PI / 2;
-      mark.position.set(offset, 0.257, end * 356);
+      mark.position.set(offset, 0.257, end * 360);
       scene.add(mark);
     }
   }
