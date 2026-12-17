@@ -74,7 +74,7 @@ function makeNoiseTexture(kind: "grass" | "asphalt", size = 1024): THREE.CanvasT
     ctx.globalAlpha = 0.16;
     for (let i = 0; i < 480; i += 1) {
       const y = random() * size, x = random() * size;
-      ctx.strokeStyle = random() > 0.5 ? "#b6b7af" : "#151a1c";
+      ctx.strokeStyle = random() > 0.5 ? "#9da6a3" : "#222b2d";
       ctx.lineWidth = 0.5 + random() * 1.3;
       ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 3 + random() * 38, y + (random() - 0.5) * 2); ctx.stroke();
     }
@@ -119,7 +119,7 @@ function makeSurfaceDetailTexture(size = 512): THREE.CanvasTexture {
     image.data[i] = value; image.data[i + 1] = value; image.data[i + 2] = value; image.data[i + 3] = 255;
   }
   ctx.putImageData(image, 0, 0);
-  ctx.globalAlpha = 0.22; ctx.strokeStyle = "#555b5b"; ctx.lineWidth = 1;
+  ctx.globalAlpha = 0.09; ctx.strokeStyle = "#555b5b"; ctx.lineWidth = 1;
   for (let y = 42; y < size; y += 86) {
     ctx.beginPath(); ctx.moveTo(0, y + (random() - 0.5) * 3); ctx.lineTo(size, y + (random() - 0.5) * 3); ctx.stroke();
   }
@@ -183,31 +183,56 @@ function makeWaterNormalTexture(size = 256): THREE.CanvasTexture {
   return texture;
 }
 
-function makeAirportEnvironmentMap(): THREE.CubeTexture {
-  const faces = Array.from({ length: 6 }, (_, face) => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 128; canvas.height = 128;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("Environment map canvas could not be created");
-    const gradient = ctx.createLinearGradient(0, 0, 0, 128);
-    if (face === 2) { gradient.addColorStop(0, "#6ea7ce"); gradient.addColorStop(1, "#d5e5e4"); }
-    else if (face === 3) { gradient.addColorStop(0, "#244955"); gradient.addColorStop(1, "#102d3b"); }
-    else {
-      gradient.addColorStop(0, "#6da4c9"); gradient.addColorStop(0.48, "#bad4dc");
-      gradient.addColorStop(0.54, "#668c83"); gradient.addColorStop(1, "#315d69");
-    }
-    ctx.fillStyle = gradient; ctx.fillRect(0, 0, 128, 128);
-    if (face !== 2 && face !== 3) {
-      ctx.fillStyle = "rgba(255,236,198,0.32)"; ctx.fillRect(0, 61, 128, 2);
-      ctx.fillStyle = "rgba(215,230,225,0.18)";
-      for (let y = 70; y < 125; y += 12) ctx.fillRect(0, y, 128, 1);
-    }
-    return canvas;
-  });
-  const texture = new THREE.CubeTexture(faces as unknown as HTMLImageElement[]);
-  texture.colorSpace = THREE.SRGBColorSpace; texture.needsUpdate = true;
+function makeAirportEnvironmentMap(): THREE.CanvasTexture {
+  // A seamless tropical equirectangular sky gives water and painted surfaces coherent reflections.
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Airport environment map could not be created");
+
+  const sky = ctx.createLinearGradient(0, 0, 0, 512);
+  sky.addColorStop(0, "#3978a6");
+  sky.addColorStop(0.26, "#6fa8c8");
+  sky.addColorStop(0.43, "#a8c8d2");
+  sky.addColorStop(0.51, "#d6d8cd");
+  sky.addColorStop(0.57, "#789b9a");
+  sky.addColorStop(1, "#214e5d");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, 1024, 512);
+
+  const rand = seeded(120612);
+  for (let i = 0; i < 34; i += 1) {
+    const x = rand() * 1024;
+    const y = 55 + rand() * 145;
+    const rx = 18 + rand() * 105;
+    const ry = 4 + rand() * 15;
+    const cloud = ctx.createRadialGradient(x, y, 1, x, y, rx);
+    cloud.addColorStop(0, "rgba(245,249,245,0.17)");
+    cloud.addColorStop(0.56, "rgba(235,243,240,0.07)");
+    cloud.addColorStop(1, "rgba(235,243,240,0)");
+    ctx.fillStyle = cloud;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, (rand() - 0.5) * 0.12, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const horizon = ctx.createLinearGradient(0, 225, 0, 330);
+  horizon.addColorStop(0, "rgba(246,235,211,0)");
+  horizon.addColorStop(0.48, "rgba(239,230,208,0.28)");
+  horizon.addColorStop(1, "rgba(239,230,208,0)");
+  ctx.fillStyle = horizon;
+  ctx.fillRect(0, 220, 1024, 120);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.mapping = THREE.EquirectangularReflectionMapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
   return texture;
 }
+
 
 function makeSatelliteTerrainTexture(size = 1024): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
@@ -228,9 +253,9 @@ function makeSatelliteTerrainTexture(size = 1024): THREE.CanvasTexture {
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, size, size);
   const fields = ["#34573b", "#45633e", "#5f6842", "#79734c", "#8a7b57", "#526346", "#2f4f39", "#77755a", "#3e5947", "#a18b63"];
-  for (let i = 0; i < 1850; i += 1) {
+  for (let i = 0; i < 220; i += 1) {
     const cx = random() * size, cy = random() * size;
-    const rx = 4 + random() * 54, ry = 3 + random() * 37;
+    const rx = 12 + random() * 92, ry = 8 + random() * 66;
     const sides = 5 + Math.floor(random() * 5), phase = random() * Math.PI * 2;
     ctx.beginPath();
     for (let j = 0; j < sides; j += 1) {
@@ -242,7 +267,7 @@ function makeSatelliteTerrainTexture(size = 1024): THREE.CanvasTexture {
     }
     ctx.closePath();
     ctx.fillStyle = fields[Math.floor(random() * fields.length)];
-    ctx.globalAlpha = 0.12 + random() * 0.23;
+    ctx.globalAlpha = 0.045 + random() * 0.09;
     ctx.fill();
   }
   ctx.globalAlpha = 1;
@@ -258,19 +283,19 @@ function makeSatelliteTerrainTexture(size = 1024): THREE.CanvasTexture {
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
-  for (let i = 0; i < 9; i += 1) {
-    const y = 75 + i * 112;
+  for (let i = 0; i < 2; i += 1) {
+    const y = 170 + i * 330;
     ctx.beginPath();
     ctx.moveTo(-30, y);
     ctx.bezierCurveTo(200, y - 65, 280, y + 88, 490, y + 10);
     ctx.bezierCurveTo(690, y - 80, 800, y + 100, size + 30, y - 20);
     ctx.strokeStyle = "#3d666e";
-    ctx.lineWidth = 11;
-    ctx.globalAlpha = 0.28;
+    ctx.lineWidth = 6;
+    ctx.globalAlpha = 0.17;
     ctx.stroke();
     ctx.strokeStyle = "#6b8d85";
-    ctx.lineWidth = 3;
-    ctx.globalAlpha = 0.16;
+    ctx.lineWidth = 1.6;
+    ctx.globalAlpha = 0.1;
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
@@ -451,12 +476,12 @@ function addBroadleaf(parent: THREE.Object3D, x: number, z: number, scale: numbe
   group.add(trunk);
 
   const canopy = new THREE.InstancedMesh(
-    new THREE.IcosahedronGeometry(1, 1),
+    new THREE.SphereGeometry(1, 12, 10),
     makeMaterial(flowering ? 0x58754d : 0x47754a, 1),
-    6
+    7
   );
   const dummy = new THREE.Object3D();
-  for (let i = 0; i < 6; i += 1) {
+  for (let i = 0; i < 7; i += 1) {
     dummy.position.set((rand() - 0.5) * 4.4, 7.6 + rand() * 2.4, (rand() - 0.5) * 4.4);
     const size = 2.7 + rand() * 1.8;
     dummy.scale.set(size, size * (0.72 + rand() * 0.35), size);
@@ -706,11 +731,11 @@ function createAirportGround(scene: THREE.Scene, grassTexture: THREE.Texture, as
   surfaceDetail.repeat.copy(asphaltTexture.repeat);
   const asphalt = new THREE.MeshStandardMaterial({
     map: asphaltTexture, roughnessMap: surfaceDetail, bumpMap: surfaceDetail,
-    bumpScale: 0.035, roughness: 0.94, metalness: 0.015
+    bumpScale: 0.012, roughness: 0.96, metalness: 0.008
   });
   const concrete = new THREE.MeshStandardMaterial({
-    color: 0x777f80, roughness: 0.95, roughnessMap: surfaceDetail,
-    bumpMap: surfaceDetail, bumpScale: 0.022
+    color: 0x858b88, roughness: 0.97, roughnessMap: surfaceDetail,
+    bumpMap: surfaceDetail, bumpScale: 0.008
   });
   const runway = addBox(scene, [54, 0.34, 1450], [0, 0.08, 0], asphalt, { cast: false });
   runway.receiveShadow = true;
@@ -863,7 +888,9 @@ function createAirportFurniture(scene: THREE.Scene) {
 }
 
 export function createAirportWorld(scene: THREE.Scene): AirportWorld {
-  scene.environment = makeAirportEnvironmentMap();
+  const environment = makeAirportEnvironmentMap();
+  scene.background = environment;
+  scene.environment = environment;
   const grassTexture = makeNoiseTexture("grass");
   grassTexture.repeat.set(44, 50);
   const asphaltTexture = makeNoiseTexture("asphalt");
@@ -886,9 +913,9 @@ export function createAirportWorld(scene: THREE.Scene): AirportWorld {
   }
   waterGeometry.computeVertexNormals();
   const waterMaterial = new THREE.MeshPhysicalMaterial({
-    color: 0x286b83, roughness: 0.22, metalness: 0.24,
-    clearcoat: 0.92, clearcoatRoughness: 0.13,
-    normalMap: makeWaterNormalTexture(), normalScale: new THREE.Vector2(0.34, 0.34),
+    color: 0x286b83, roughness: 0.34, metalness: 0.06,
+    clearcoat: 0.38, clearcoatRoughness: 0.28,
+    normalMap: makeWaterNormalTexture(), normalScale: new THREE.Vector2(0.14, 0.14),
     envMapIntensity: 0.9
   });
   const water = new THREE.Mesh(waterGeometry, waterMaterial);
@@ -900,30 +927,18 @@ export function createAirportWorld(scene: THREE.Scene): AirportWorld {
   const terrainGeometry = new THREE.PlaneGeometry(1800, 2100, 180, 210);
   terrainGeometry.rotateX(-Math.PI / 2);
   const pos = terrainGeometry.attributes.position as THREE.BufferAttribute;
-  const colors = new Float32Array(pos.count * 3);
-  const grassColor = new THREE.Color(0x9bb17b);
-  const dryColor = new THREE.Color(0xc1ad82);
-  const lushColor = new THREE.Color(0x7e9a61);
   for (let i = 0; i < pos.count; i += 1) {
-    const x = pos.getX(i);
-    const z = pos.getZ(i);
-    const h = terrainHeight(x, z);
+    const h = terrainHeight(pos.getX(i), pos.getZ(i));
     pos.setY(i, h);
-    const distance = Math.sqrt((x / 900) ** 2 + (z / 1050) ** 2);
-    const color = distance > 0.89 ? dryColor : distance < 0.5 ? lushColor : grassColor;
-    colors[i * 3] = color.r;
-    colors[i * 3 + 1] = color.g;
-    colors[i * 3 + 2] = color.b;
   }
-  terrainGeometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   terrainGeometry.computeVertexNormals();
   const terrainDetail = grassTexture.clone();
   terrainDetail.colorSpace = THREE.NoColorSpace;
   const terrain = new THREE.Mesh(
     terrainGeometry,
     new THREE.MeshStandardMaterial({
-      map: terrainTexture, roughness: 0.98, roughnessMap: terrainDetail,
-      bumpMap: terrainDetail, bumpScale: 0.085, metalness: 0, vertexColors: true
+      map: terrainTexture, roughness: 0.99, roughnessMap: terrainDetail,
+      bumpMap: terrainDetail, bumpScale: 0.025, metalness: 0
     })
   );
   terrain.receiveShadow = true;
