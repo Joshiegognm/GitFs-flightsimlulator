@@ -310,7 +310,7 @@ export class FlightSimulator {
 
   setThrottle(value: number) {
     this.throttle = THREE.MathUtils.clamp(value, 0, 100) / 100;
-    if (this.throttle > 0.12 && this.parkingBrake) {
+    if (this.throttle > 0.01 && this.parkingBrake) {
       this.parkingBrake = false;
       this.braking = false;
     }
@@ -406,7 +406,7 @@ export class FlightSimulator {
     const throttleDown = this.pressed.has("ControlLeft") || this.pressed.has("ControlRight");
     if (throttleUp) this.throttle = Math.min(1, this.throttle + dt * 0.19);
     if (throttleDown) this.throttle = Math.max(0, this.throttle - dt * 0.19);
-    if (this.throttle > 0.12 && this.parkingBrake) {
+    if (this.throttle > 0.01 && this.parkingBrake) {
       this.parkingBrake = false;
       this.braking = false;
     }
@@ -670,7 +670,7 @@ export class FlightSimulator {
       let forwardVelocity = this.velocity.dot(this.forward);
       let lateralVelocity = this.velocity.dot(this.right);
       const forwardForce = this.force.dot(this.forward);
-      const frictionCoefficient = 0.018 + (wheelBrake ? A320.brakeMu : 0);
+      const frictionCoefficient = 0.008 + (wheelBrake ? A320.brakeMu : 0);
       let rollingFriction = frictionCoefficient * normalForce;
       if (this.parkingBrake) rollingFriction = Math.max(rollingFriction, 0.6 * normalForce);
       if (Math.abs(forwardVelocity) < 0.06 && Math.abs(forwardForce) <= rollingFriction) {
