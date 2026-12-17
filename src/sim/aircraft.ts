@@ -240,27 +240,27 @@ export function createAircraftModel(liveryColor: THREE.ColorRepresentation = 0x2
   const controlSurfaceMat = mat(0xaab5b7, 0.48, 0.2);
   const leftAileron = add(
     aircraft,
-    new THREE.BoxGeometry(9.2, 0.14, 2.15),
+    new THREE.BoxGeometry(8.0, 0.075, 1.55),
     controlSurfaceMat,
-    [-22.4, -0.28, 4.45]
+    [-22.4, -0.275, 5.1]
   );
   const rightAileron = add(
     aircraft,
-    new THREE.BoxGeometry(9.2, 0.14, 2.15),
+    new THREE.BoxGeometry(8.0, 0.075, 1.55),
     controlSurfaceMat,
-    [22.4, -0.28, 4.45]
+    [22.4, -0.275, 5.1]
   );
   const elevator = add(
     aircraft,
-    new THREE.BoxGeometry(23.2, 0.14, 2.15),
+    new THREE.BoxGeometry(19.2, 0.075, 1.5),
     controlSurfaceMat,
-    [0, -0.12, 15.65]
+    [0, -0.13, 15.55]
   );
   const rudder = add(
     aircraft,
-    new THREE.BoxGeometry(0.14, 6.2, 1.0),
+    new THREE.BoxGeometry(0.075, 5.4, 0.62),
     liveryMat,
-    [0, 5.45, 13.25]
+    [0, 5.3, 13.22]
   );
   aircraft.userData.controlSurfaces = { leftAileron, rightAileron, elevator, rudder };
 
@@ -294,19 +294,35 @@ export function createAircraftModel(liveryColor: THREE.ColorRepresentation = 0x2
     add(aircraft, new THREE.BoxGeometry(2.1, 1.5, 5.2), undersideMat, [x, -0.8, -0.2]);
   }
 
-  // Cockpit glazing and side passenger windows.
+  // Curved cockpit glazing and flush, rounded passenger windows.
+  const cockpitGlassGeometry = new THREE.SphereGeometry(1, 18, 12);
+  const passengerGlassGeometry = new THREE.SphereGeometry(1, 14, 10);
   for (const side of [-1, 1]) {
-    const screen = add(aircraft, new THREE.BoxGeometry(0.92, 0.78, 0.16), darkMat, [side * 0.7, 0.7, -13.45]);
-    screen.rotation.x = -0.2;
-    screen.rotation.y = side * 0.09;
-    for (let i = 0; i < 12; i += 1) {
-      const z = -8.2 + i * 1.25;
-      add(aircraft, new THREE.BoxGeometry(0.12, 0.62, 0.78), darkMat, [side * 2.13, 0.43, z]);
+    const screen = add(
+      aircraft,
+      cockpitGlassGeometry,
+      darkMat,
+      [side * 0.55, 1.0, -13.45]
+    );
+    screen.scale.set(0.54, 0.36, 0.13);
+    screen.rotation.z = side * -0.12;
+    screen.rotation.y = side * 0.12;
+
+    for (let i = 0; i < 16; i += 1) {
+      const z = -8.1 + i * 1.12;
+      const window = add(
+        aircraft,
+        passengerGlassGeometry,
+        darkMat,
+        [side * 2.045, 0.43, z]
+      );
+      window.scale.set(0.13, 0.23, 0.34);
     }
-    // A thin coloured stripe and door outlines add scale cues to the fuselage.
-    add(aircraft, new THREE.BoxGeometry(0.1, 0.26, 20), liveryMat, [side * 2.17, -0.4, 0.2]);
-    add(aircraft, new THREE.BoxGeometry(0.12, 2.6, 0.08), metalMat, [side * 2.17, 0.15, -2.0]);
-    add(aircraft, new THREE.BoxGeometry(0.12, 2.6, 0.08), metalMat, [side * 2.17, 0.15, 7.0]);
+
+    // Restrained livery stripe and slim door seams sit close to the fuselage surface.
+    add(aircraft, new THREE.BoxGeometry(0.045, 0.1, 20), liveryMat, [side * 2.17, -0.42, 0.2]);
+    add(aircraft, new THREE.BoxGeometry(0.045, 2.5, 0.045), metalMat, [side * 2.16, 0.14, -2.0]);
+    add(aircraft, new THREE.BoxGeometry(0.045, 2.5, 0.045), metalMat, [side * 2.16, 0.14, 7.0]);
   }
 
   // Main and nose landing gear are grouped so the flight simulator can retract them.
