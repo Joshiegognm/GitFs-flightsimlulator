@@ -204,7 +204,7 @@ function makeAirportEnvironmentMap(): THREE.CubeTexture {
     }
     return canvas;
   });
-  const texture = new THREE.CubeTexture(faces);
+  const texture = new THREE.CubeTexture(faces as unknown as HTMLImageElement[]);
   texture.colorSpace = THREE.SRGBColorSpace; texture.needsUpdate = true;
   return texture;
 }
