@@ -37,6 +37,19 @@ export interface FlightLogEntry {
   createdAt: string;
 }
 
+export interface FlightControlSettings {
+  invertPitch: boolean;
+  invertRoll: boolean;
+  invertYaw: boolean;
+  assistedFlight: boolean;
+}
+
+export interface TouchControls {
+  pitch: number;
+  roll: number;
+  yaw: number;
+}
+
 export interface Telemetry {
   speedKt: number;
   altitudeFt: number;
@@ -47,6 +60,11 @@ export interface Telemetry {
   phase: string;
   gateAvailable: boolean;
   bridgeDeployed: boolean;
-  cameraMode: "chase" | "cinematic";
+  cameraMode: "chase" | "cockpit";
   gearDown: boolean;
+  parkingBrake: boolean;
+  pitchDeg: number;
+  rollDeg: number;
+  flaps: number;
+  assistedFlight: boolean;
 }

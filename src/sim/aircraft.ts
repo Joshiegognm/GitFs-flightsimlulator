@@ -1,5 +1,120 @@
 import * as THREE from "three";
 
+
+let cachedFuselageTexture: THREE.CanvasTexture | null = null;
+let cachedWingTexture: THREE.CanvasTexture | null = null;
+
+function createFuselageTexture() {
+  if (cachedFuselageTexture) return cachedFuselageTexture;
+  const canvas = document.createElement("canvas");
+  canvas.width = 2048;
+  canvas.height = 512;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Aircraft texture canvas unavailable");
+  context.fillStyle = "#e9ece9";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  let seed = 9137;
+  const random = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  for (let i = 0; i < 8200; i += 1) {
+    const tone = Math.floor(210 + random() * 34);
+    context.fillStyle = "rgba(" + tone + "," + tone + "," + tone + ",0.11)";
+    context.fillRect(random() * canvas.width, random() * canvas.height, 1 + random() * 3, 1);
+  }
+  context.strokeStyle = "rgba(77,91,98,0.22)";
+  context.lineWidth = 2;
+  for (let x = 90; x < canvas.width; x += 118) {
+    context.beginPath();
+    context.moveTo(x, 34);
+    context.lineTo(x, 478);
+    context.stroke();
+  }
+  context.strokeStyle = "rgba(84,98,105,0.18)";
+  context.lineWidth = 1.5;
+  for (const y of [92, 416]) {
+    context.beginPath();
+    context.moveTo(0, y);
+    context.lineTo(canvas.width, y);
+    context.stroke();
+  }
+  for (let x = 145; x < canvas.width - 100; x += 290) {
+    context.strokeStyle = "rgba(55,72,80,0.27)";
+    context.strokeRect(x, 182, 52, 72);
+    context.fillStyle = "rgba(42,58,67,0.26)";
+    for (let p = 0; p < 4; p += 1) {
+      context.beginPath(); context.arc(x + 7 + p * 12, 190, 2.1, 0, Math.PI * 2); context.fill();
+      context.beginPath(); context.arc(x + 7 + p * 12, 246, 2.1, 0, Math.PI * 2); context.fill();
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  cachedFuselageTexture = texture;
+  return texture;
+}
+
+function createWingTexture() {
+  if (cachedWingTexture) return cachedWingTexture;
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 512;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Wing texture canvas unavailable");
+  context.fillStyle = "#dfe4e1";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  let seed = 27531;
+  const random = () => {
+    seed = (seed * 1103515245 + 12345) >>> 0;
+    return seed / 4294967296;
+  };
+  for (let i = 0; i < 3200; i += 1) {
+    const tone = Math.floor(145 + random() * 75);
+    context.fillStyle = "rgba(" + tone + "," + tone + "," + tone + ",0.10)";
+    context.fillRect(random() * canvas.width, random() * canvas.height, 2 + random() * 5, 1 + random() * 2);
+  }
+  context.fillStyle = "#bac4c5";
+  context.fillRect(0, 0, canvas.width, 25);
+  context.strokeStyle = "rgba(46,61,70,0.52)";
+  context.lineWidth = 3;
+  context.beginPath();
+  context.moveTo(0, 28); context.lineTo(canvas.width, 28);
+  context.moveTo(0, 355); context.lineTo(canvas.width, 355);
+  context.moveTo(0, 432); context.lineTo(canvas.width, 432);
+  context.stroke();
+  for (const x of [115, 320, 525, 730, 920]) {
+    context.strokeStyle = "rgba(55,70,77,0.48)";
+    context.lineWidth = 2;
+    context.strokeRect(x, 175, 115, 150);
+    context.strokeRect(x + 10, 188, 95, 124);
+  }
+  context.strokeStyle = "rgba(57,72,80,0.38)";
+  context.lineWidth = 1.5;
+  for (let x = 45; x < 1000; x += 52) {
+    context.beginPath(); context.moveTo(x, 32); context.lineTo(x + 7, 95); context.stroke();
+  }
+  context.fillStyle = "rgba(43,57,64,0.4)";
+  for (let i = 0; i < 180; i += 1) {
+    context.beginPath();
+    context.arc(random() * canvas.width, 120 + random() * 330, 1.4, 0, Math.PI * 2);
+    context.fill();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  cachedWingTexture = texture;
+  return texture;
+}
+
 function mat(color: THREE.ColorRepresentation, roughness = 0.55, metalness = 0.08) {
   return new THREE.MeshStandardMaterial({ color, roughness, metalness });
 }
@@ -50,8 +165,12 @@ function createHorizontalTail() {
 
 export function createAircraftModel(liveryColor: THREE.ColorRepresentation = 0x256a78): THREE.Group {
   const aircraft = new THREE.Group();
-  const fuselageMat = mat(0xe6e8e5, 0.38, 0.16);
-  const wingMat = mat(0xd8dcda, 0.5, 0.12);
+  const fuselageMat = mat(0xe6e8e5, 0.44, 0.12);
+  fuselageMat.map = createFuselageTexture();
+  fuselageMat.needsUpdate = true;
+  const wingMat = mat(0xd8dcda, 0.56, 0.12);
+  wingMat.map = createWingTexture();
+  wingMat.needsUpdate = true;
   const undersideMat = mat(0x9ca8aa, 0.58, 0.12);
   const liveryMat = mat(liveryColor, 0.4, 0.16);
   const darkMat = mat(0x152630, 0.22, 0.22);
@@ -162,19 +281,23 @@ export function createAircraftModel(liveryColor: THREE.ColorRepresentation = 0x2
     add(aircraft, new THREE.BoxGeometry(0.12, 2.6, 0.08), metalMat, [side * 2.17, 0.15, 7.0]);
   }
 
-  // Main and nose landing gear, including paired tyres and oleo struts.
+  // Main and nose landing gear are grouped so the flight simulator can retract them.
+  const gearGroup = new THREE.Group();
+  gearGroup.name = "A320 retractable landing gear";
   const makeWheel = (x: number, y: number, z: number, radius: number, width: number) => {
-    add(aircraft, new THREE.CylinderGeometry(radius, radius, width, 18), rubberMat, [x, y, z], [0, 0, Math.PI / 2]);
-    add(aircraft, new THREE.CylinderGeometry(radius * 0.42, radius * 0.42, width + 0.03, 16), metalMat, [x, y, z], [0, 0, Math.PI / 2]);
+    add(gearGroup, new THREE.CylinderGeometry(radius, radius, width, 18), rubberMat, [x, y, z], [0, 0, Math.PI / 2]);
+    add(gearGroup, new THREE.CylinderGeometry(radius * 0.42, radius * 0.42, width + 0.03, 16), metalMat, [x, y, z], [0, 0, Math.PI / 2]);
   };
   for (const side of [-1, 1]) {
-    add(aircraft, new THREE.CylinderGeometry(0.13, 0.19, 2.0, 10), metalMat, [side * 5.2, -2.0, 4.2]);
+    add(gearGroup, new THREE.CylinderGeometry(0.13, 0.19, 2.0, 10), metalMat, [side * 5.2, -2.0, 4.2]);
     makeWheel(side * 5.2, -2.95, 4.2, 0.82, 0.48);
     makeWheel(side * 5.2 + side * 0.72, -2.95, 4.2, 0.82, 0.48);
   }
-  add(aircraft, new THREE.CylinderGeometry(0.12, 0.16, 1.8, 10), metalMat, [0, -2.05, -10.8]);
+  add(gearGroup, new THREE.CylinderGeometry(0.12, 0.16, 1.8, 10), metalMat, [0, -2.05, -10.8]);
   makeWheel(-0.35, -2.9, -10.8, 0.62, 0.36);
   makeWheel(0.35, -2.9, -10.8, 0.62, 0.36);
+  aircraft.add(gearGroup);
+  aircraft.userData.gearGroup = gearGroup;
 
   // Wing navigation lights and anti-collision beacons.
   for (const side of [-1, 1]) {

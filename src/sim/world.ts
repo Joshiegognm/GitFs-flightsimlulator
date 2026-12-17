@@ -16,46 +16,82 @@ const seeded = (seed: number) => {
   };
 };
 
-function makeNoiseTexture(kind: "grass" | "asphalt", size = 512): THREE.CanvasTexture {
+function makeNoiseTexture(kind: "grass" | "asphalt", size = 1024): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas texture could not be created");
+  let seed = kind === "grass" ? 40291 : 91743;
+  const random = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
   const image = ctx.createImageData(size, size);
   const grass = kind === "grass";
   for (let i = 0; i < image.data.length; i += 4) {
-    const n = Math.random();
-    const grain = (Math.random() - 0.5) * 28;
+    const broad = random();
+    const grain = (random() - 0.5) * (grass ? 22 : 16);
+    const mottling = (Math.sin((i / 4 % size) * 0.035) + Math.cos(Math.floor(i / 4 / size) * 0.026)) * 5;
     if (grass) {
-      image.data[i] = 42 + n * 26 + grain;
-      image.data[i + 1] = 75 + n * 43 + grain;
-      image.data[i + 2] = 34 + n * 20 + grain * 0.5;
+      image.data[i] = 35 + broad * 29 + grain + mottling;
+      image.data[i + 1] = 64 + broad * 45 + grain + mottling;
+      image.data[i + 2] = 28 + broad * 24 + grain * 0.45;
     } else {
-      const value = 52 + n * 20 + grain * 0.6;
-      image.data[i] = value * 0.91;
-      image.data[i + 1] = value * 0.95;
+      const value = 47 + broad * 25 + grain * 0.7 + mottling * 0.5;
+      image.data[i] = value * 0.92;
+      image.data[i + 1] = value * 0.96;
       image.data[i + 2] = value;
     }
     image.data[i + 3] = 255;
   }
   ctx.putImageData(image, 0, 0);
-
   if (grass) {
-    for (let i = 0; i < 2200; i += 1) {
-      const x = Math.random() * size;
-      const y = Math.random() * size;
-      ctx.strokeStyle = Math.random() > 0.5 ? "rgba(130,155,77,0.22)" : "rgba(17,46,22,0.2)";
-      ctx.lineWidth = 1 + Math.random();
+    const patches = ["#395d37", "#597344", "#73804b", "#827d50", "#48643e", "#64794a"];
+    for (let i = 0; i < 420; i += 1) {
+      const x = random() * size, y = random() * size;
+      ctx.beginPath();
+      ctx.ellipse(x, y, 5 + random() * 40, 4 + random() * 26, random() * Math.PI, 0, Math.PI * 2);
+      ctx.fillStyle = patches[Math.floor(random() * patches.length)];
+      ctx.globalAlpha = 0.06 + random() * 0.12;
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    for (let i = 0; i < 14500; i += 1) {
+      const x = random() * size, y = random() * size;
+      ctx.strokeStyle = random() > 0.5 ? "rgba(149,169,91,0.3)" : "rgba(20,47,24,0.24)";
+      ctx.lineWidth = 0.5 + random() * 1.4;
       ctx.beginPath();
       ctx.moveTo(x, y);
-      ctx.lineTo(x + (Math.random() - 0.5) * 2, y - 2 - Math.random() * 5);
+      ctx.lineTo(x + (random() - 0.5) * 3, y - 2 - random() * 7);
       ctx.stroke();
     }
+    for (let i = 0; i < 420; i += 1) {
+      ctx.fillStyle = "rgba(181,158,106," + (0.035 + random() * 0.08) + ")";
+      ctx.beginPath(); ctx.arc(random() * size, random() * size, 1 + random() * 2.8, 0, Math.PI * 2); ctx.fill();
+    }
   } else {
-    for (let i = 0; i < 180; i += 1) {
-      ctx.fillStyle = "rgba(190,190,185,0.15)";
-      ctx.fillRect(Math.random() * size, Math.random() * size, 1 + Math.random() * 2, 1);
+    ctx.globalAlpha = 0.16;
+    for (let i = 0; i < 480; i += 1) {
+      const y = random() * size, x = random() * size;
+      ctx.strokeStyle = random() > 0.5 ? "#b6b7af" : "#151a1c";
+      ctx.lineWidth = 0.5 + random() * 1.3;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 3 + random() * 38, y + (random() - 0.5) * 2); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    for (let i = 0; i < 4000; i += 1) {
+      ctx.fillStyle = random() > 0.5 ? "rgba(192,192,183,0.12)" : "rgba(16,21,23,0.15)";
+      ctx.fillRect(random() * size, random() * size, 0.5 + random() * 2.1, 0.5 + random() * 1.3);
+    }
+    ctx.strokeStyle = "rgba(18,23,25,0.22)";
+    ctx.lineWidth = 2;
+    for (let y = 96; y < size; y += 192) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(size, y + (random() - 0.5) * 5); ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(15,18,19,0.13)";
+    for (let lane = 0; lane < 6; lane += 1) {
+      const x = size * (0.22 + lane * 0.105);
+      ctx.fillRect(x, 80, 8 + random() * 8, size - 160);
     }
   }
   const texture = new THREE.CanvasTexture(canvas);
@@ -63,6 +99,94 @@ function makeNoiseTexture(kind: "grass" | "asphalt", size = 512): THREE.CanvasTe
   texture.wrapT = THREE.RepeatWrapping;
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+function makeSatelliteTerrainTexture(size = 1024): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Terrain texture canvas could not be created");
+  let seed = 781203;
+  const random = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const gradient = ctx.createLinearGradient(0, 0, size, size);
+  gradient.addColorStop(0, "#496447");
+  gradient.addColorStop(0.34, "#737452");
+  gradient.addColorStop(0.62, "#3c5d42");
+  gradient.addColorStop(1, "#6f6849");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, size, size);
+  const fields = ["#34573b", "#45633e", "#5f6842", "#79734c", "#8a7b57", "#526346", "#2f4f39", "#77755a", "#3e5947", "#a18b63"];
+  for (let i = 0; i < 1850; i += 1) {
+    const cx = random() * size, cy = random() * size;
+    const rx = 4 + random() * 54, ry = 3 + random() * 37;
+    const sides = 5 + Math.floor(random() * 5), phase = random() * Math.PI * 2;
+    ctx.beginPath();
+    for (let j = 0; j < sides; j += 1) {
+      const angle = phase + j * Math.PI * 2 / sides;
+      const radius = 0.68 + random() * 0.55;
+      const px = cx + Math.cos(angle) * rx * radius;
+      const py = cy + Math.sin(angle) * ry * radius;
+      if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = fields[Math.floor(random() * fields.length)];
+    ctx.globalAlpha = 0.12 + random() * 0.23;
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  for (let i = 0; i < 66; i += 1) {
+    const sx = random() * size, sy = random() * size;
+    const ex = sx + (random() - 0.5) * 440, ey = sy + (random() - 0.5) * 440;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.quadraticCurveTo((sx + ex) / 2 + (random() - 0.5) * 90, (sy + ey) / 2 + (random() - 0.5) * 90, ex, ey);
+    ctx.strokeStyle = i % 5 === 0 ? "#c5b78b" : "#c0ba9b";
+    ctx.globalAlpha = i % 5 === 0 ? 0.16 : 0.07;
+    ctx.lineWidth = i % 5 === 0 ? 2.4 : 1;
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  for (let i = 0; i < 9; i += 1) {
+    const y = 75 + i * 112;
+    ctx.beginPath();
+    ctx.moveTo(-30, y);
+    ctx.bezierCurveTo(200, y - 65, 280, y + 88, 490, y + 10);
+    ctx.bezierCurveTo(690, y - 80, 800, y + 100, size + 30, y - 20);
+    ctx.strokeStyle = "#3d666e";
+    ctx.lineWidth = 11;
+    ctx.globalAlpha = 0.28;
+    ctx.stroke();
+    ctx.strokeStyle = "#6b8d85";
+    ctx.lineWidth = 3;
+    ctx.globalAlpha = 0.16;
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  const noise = ctx.getImageData(0, 0, size, size);
+  for (let i = 0; i < noise.data.length; i += 4) {
+    const n = (random() - 0.5) * 13;
+    noise.data[i] = THREE.MathUtils.clamp(noise.data[i] + n, 0, 255);
+    noise.data[i + 1] = THREE.MathUtils.clamp(noise.data[i + 1] + n, 0, 255);
+    noise.data[i + 2] = THREE.MathUtils.clamp(noise.data[i + 2] + n * 0.72, 0, 255);
+  }
+  ctx.putImageData(noise, 0, 0);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
   texture.needsUpdate = true;
   return texture;
 }
@@ -612,7 +736,11 @@ function createAirportFurniture(scene: THREE.Scene) {
 
 export function createAirportWorld(scene: THREE.Scene): AirportWorld {
   const grassTexture = makeNoiseTexture("grass");
+  grassTexture.repeat.set(12, 12);
   const asphaltTexture = makeNoiseTexture("asphalt");
+  asphaltTexture.repeat.set(2.5, 24);
+  const terrainTexture = makeSatelliteTerrainTexture();
+  terrainTexture.repeat.set(1.8, 1.8);
   const terrainHeight = (x: number, z: number) => {
     const nx = x / 900;
     const nz = z / 1050;
@@ -652,7 +780,7 @@ export function createAirportWorld(scene: THREE.Scene): AirportWorld {
   terrainGeometry.computeVertexNormals();
   const terrain = new THREE.Mesh(
     terrainGeometry,
-    new THREE.MeshStandardMaterial({ map: grassTexture, roughness: 1, vertexColors: true })
+    new THREE.MeshStandardMaterial({ map: terrainTexture, roughness: 0.98, metalness: 0, vertexColors: true })
   );
   terrain.receiveShadow = true;
   scene.add(terrain);
@@ -667,7 +795,13 @@ export function createAirportWorld(scene: THREE.Scene): AirportWorld {
   return {
     bridge,
     bridgeAngle: Math.PI / 2,
-    getGroundHeight: terrainHeight,
+    getGroundHeight: (x: number, z: number) => {
+      // Flat hard-surface elevations are used by the wheels and contact model.
+      if (Math.abs(x) <= 38 && Math.abs(z) <= 738) return 0.25;
+      if (Math.abs(x - 78) <= 15 && Math.abs(z) <= 565) return 0.27;
+      if (x >= 24 && x <= 390 && Math.abs(z) <= 182) return 0.33;
+      return terrainHeight(x, z);
+    },
     update: (delta: number, deployed: boolean) => {
       const target = deployed ? 0 : Math.PI / 2;
       // The telescopic bridge rotates only after a user command.

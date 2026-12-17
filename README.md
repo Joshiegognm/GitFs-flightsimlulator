@@ -105,3 +105,10 @@ See docs/ROADMAP.md for the staged expansion plan.
 ## Port notes
 
 This implementation is ported from the original first playable Airtransit simulator commit `47d01c6` (not the later Jamaica-wide terrain expansion or fictional-world rewrite). The target repository keeps its existing React 19 / Three.js 0.180 / Vite 7 toolchain; the original simulator modules and user experience are retained.
+
+
+## Flight handling and controls
+
+The A320 prototype uses a force-based flight model with air-density variation, dynamic pressure, lift, drag, side-slip force, thrust, flap lift/drag, gear drag, stall onset, overspeed drag, ground friction and wheel braking. Flight controls include assisted and realistic handling profiles. Pitch, roll and yaw can be inverted independently in the in-flight settings panel; the choices are saved locally. On touch devices, drag the pitch/roll stick (down = nose up by default) and use the rudder buttons. The chase camera supports left-drag orbit and scroll zoom; C switches between chase and cockpit views.
+
+Textures are generated locally at runtime: procedural grass/asphalt detail, field-like terrain mosaics, and aircraft surface panel details. They are not live satellite imagery.

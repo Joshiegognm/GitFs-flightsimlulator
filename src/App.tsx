@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { FlightCanvas } from "./components/FlightCanvas";
 import { FlightSimulator } from "./sim/FlightSimulator";
-import type { AirportConfig, AircraftConfig, PilotSession, StartMode, Telemetry } from "./shared/types";
+import type { AirportConfig, AircraftConfig, FlightControlSettings, StartMode, Telemetry } from "./shared/types";
 
 const fallbackAirport: AirportConfig = {
   id: "mkjp",
@@ -32,10 +32,32 @@ const emptyTelemetry: Telemetry = {
   gateAvailable: false,
   bridgeDeployed: false,
   cameraMode: "chase",
-  gearDown: true
+  gearDown: true,
+  parkingBrake: true,
+  pitchDeg: 0,
+  rollDeg: 0,
+  flaps: 1,
+  assistedFlight: true,
+  parkingBrake: true
 };
 
 type ApiStatus = "checking" | "online" | "offline";
+
+const defaultControlSettings: FlightControlSettings = {
+  invertPitch: false,
+  invertRoll: false,
+  invertYaw: false,
+  assistedFlight: true
+};
+
+function readControlSettings(): FlightControlSettings {
+  try {
+    const stored = window.localStorage.getItem("airtransit-flight-controls");
+    return stored ? { ...defaultControlSettings, ...JSON.parse(stored) } : { ...defaultControlSettings };
+  } catch {
+    return { ...defaultControlSettings };
+  }
+}
 
 export default function App() {
   const [airport, setAirport] = useState(fallbackAirport);
@@ -46,9 +68,15 @@ export default function App() {
   const [flightsLogged, setFlightsLogged] = useState(0);
   const [started, setStarted] = useState(false);
   const [telemetry, setTelemetry] = useState(emptyTelemetry);
-  const [braking, setBraking] = useState(false);
+  const [braking, setBraking] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
+  const [controlsOpen, setControlsOpen] = useState(false);
+  const [controlSettings, setControlSettings] = useState<FlightControlSettings>(readControlSettings);
+  const [touchStick, setTouchStick] = useState({ x: 0, y: 0 });
+  const [touchYaw, setTouchYaw] = useState(0);
   const simulatorRef = useRef<FlightSimulator | null>(null);
+  const controlSettingsRef = useRef(controlSettings);
+  const touchPointerId = useRef<number | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -79,10 +107,18 @@ export default function App() {
 
   const handleTelemetry = useCallback((next: Telemetry) => {
     setTelemetry(next);
+    setBraking(next.parkingBrake);
   }, []);
+
+  useEffect(() => {
+    controlSettingsRef.current = controlSettings;
+    window.localStorage.setItem("airtransit-flight-controls", JSON.stringify(controlSettings));
+    simulatorRef.current?.setControlSettings(controlSettings);
+  }, [controlSettings]);
 
   const handleSimulatorReady = useCallback((simulator: FlightSimulator | null) => {
     simulatorRef.current = simulator;
+    if (simulator) simulator.setControlSettings(controlSettingsRef.current);
   }, []);
 
   const handleFlightEvent = useCallback((event: "takeoff" | "landing", current: Telemetry) => {
@@ -142,6 +178,42 @@ export default function App() {
   const toggleCamera = () => {
     simulatorRef.current?.toggleCamera();
     if (simulatorRef.current) setTelemetry(simulatorRef.current.snapshot());
+  };
+
+  const updateTouchStick = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = Math.max(-1, Math.min(1, (event.clientX - (rect.left + rect.width / 2)) / (rect.width * 0.39)));
+    const y = Math.max(-1, Math.min(1, (event.clientY - (rect.top + rect.height / 2)) / (rect.height * 0.39)));
+    setTouchStick({ x, y });
+    simulatorRef.current?.setTouchControls({ pitch: y, roll: x, yaw: touchYaw });
+  };
+
+  const startTouchStick = (event: ReactPointerEvent<HTMLDivElement>) => {
+    touchPointerId.current = event.pointerId;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    updateTouchStick(event);
+  };
+
+  const moveTouchStick = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (touchPointerId.current !== event.pointerId) return;
+    updateTouchStick(event);
+  };
+
+  const stopTouchStick = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (touchPointerId.current !== event.pointerId) return;
+    touchPointerId.current = null;
+    setTouchStick({ x: 0, y: 0 });
+    simulatorRef.current?.setTouchControls({ pitch: 0, roll: 0, yaw: touchYaw });
+  };
+
+  const changeTouchYaw = (value: number) => {
+    setTouchYaw(value);
+    simulatorRef.current?.setTouchRudder(value);
+  };
+
+  const releaseTouchYaw = () => {
+    setTouchYaw(0);
+    simulatorRef.current?.setTouchRudder(0);
   };
 
   const toggleFullscreen = () => {
@@ -259,7 +331,8 @@ export default function App() {
         </div>
         <div className="topbar-actions">
           <span className="api-indicator"><i className={apiStatus === "online" ? "status-dot" : "status-dot muted"} /> {apiStatus === "online" ? "SYNCED" : "LOCAL"}</span>
-          <button className="icon-button" title="Toggle cinematic camera (C)" onClick={toggleCamera}>◉</button>
+          <button className="icon-button" title="Switch chase / cockpit camera (C)" onClick={toggleCamera}>◉</button>
+          <button className="icon-button" title="Flight controls and inversion settings" onClick={() => setControlsOpen((open) => !open)}>⚙</button>
           <button className="icon-button" title="Fullscreen" onClick={toggleFullscreen}>⛶</button>
         </div>
       </header>
@@ -278,11 +351,14 @@ export default function App() {
       <div className="left-lower-stack">
         <div className="control-card">
           <div className="panel-title">FLIGHT CONTROLS <span>KEYBOARD</span></div>
-          <div className="key-row"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Pitch & bank</span></div>
-          <div className="key-row"><kbd>Q</kbd><kbd>E</kbd><span>Rudder / turn</span></div>
+          <div className="key-row"><kbd>W</kbd><kbd>S</kbd><span>Pitch up / down</span></div>
+          <div className="key-row"><kbd>A</kbd><kbd>D</kbd><span>Bank left / right</span></div>
+          <div className="key-row"><kbd>Q</kbd><kbd>E</kbd><span>Rudder / steering</span></div>
           <div className="key-row"><kbd>SHIFT</kbd><kbd>CTRL</kbd><span>Throttle up / down</span></div>
-          <div className="key-row"><kbd>SPACE</kbd><span>Wheel brakes</span></div>
-          <div className="key-row"><kbd>C</kbd><span>Camera · scroll to zoom</span></div>
+          <div className="key-row"><kbd>B</kbd><kbd>SPACE</kbd><span>Wheel brakes</span></div>
+          <div className="key-row"><kbd>X</kbd><kbd>Z</kbd><span>Parking brake / reverse</span></div>
+          <div className="key-row"><kbd>F</kbd><kbd>V</kbd><kbd>G</kbd><span>Flaps / gear</span></div>
+          <div className="key-row"><kbd>C</kbd><span>Chase / cockpit · drag to orbit</span></div>
         </div>
         <div className="flight-count"><span className="flight-count-icon">↗</span><div><small>COMPLETED FLIGHTS</small><strong>{flightsLogged.toString().padStart(2, "0")}</strong></div></div>
       </div>
@@ -309,6 +385,49 @@ export default function App() {
           <span><strong>{telemetry.bridgeDeployed ? "RETRACT JET BRIDGE" : "REQUEST JET BRIDGE"}</strong><small>{telemetry.gateAvailable ? "USER-CONTROLLED GATE EQUIPMENT" : "PARK AT STAND 01 TO ENABLE"}</small></span>
           <span className="gate-button-arrow">→</span>
         </button>
+      </div>
+
+      {controlsOpen && (
+        <section className="flight-settings-panel" aria-label="Flight control settings">
+          <div className="flight-settings-head">
+            <div><span>FLIGHT SYSTEMS</span><strong>CONTROL CONFIGURATION</strong></div>
+            <button className="settings-close" onClick={() => setControlsOpen(false)} aria-label="Close settings">×</button>
+          </div>
+          <div className="assist-setting">
+            <div><strong>Flight assistance</strong><small>{controlSettings.assistedFlight ? "Assisted · coordinated turns and gentle stability" : "Realistic · manual trim and aircraft response"}</small></div>
+            <div className="settings-segment">
+              <button className={controlSettings.assistedFlight ? "active" : ""} onClick={() => setControlSettings((s) => ({ ...s, assistedFlight: true }))}>ASSISTED</button>
+              <button className={!controlSettings.assistedFlight ? "active" : ""} onClick={() => setControlSettings((s) => ({ ...s, assistedFlight: false }))}>REALISTIC</button>
+            </div>
+          </div>
+          <div className="invert-settings">
+            <div className="invert-heading"><strong>Axis inversion</strong><small>Apply independently to keyboard and touch input</small></div>
+            <label><input type="checkbox" checked={controlSettings.invertPitch} onChange={(e) => setControlSettings((s) => ({ ...s, invertPitch: e.target.checked }))}/><span>Invert pitch</span><small>Reverse nose up / down</small></label>
+            <label><input type="checkbox" checked={controlSettings.invertRoll} onChange={(e) => setControlSettings((s) => ({ ...s, invertRoll: e.target.checked }))}/><span>Invert roll</span><small>Reverse left / right bank</small></label>
+            <label><input type="checkbox" checked={controlSettings.invertYaw} onChange={(e) => setControlSettings((s) => ({ ...s, invertYaw: e.target.checked }))}/><span>Invert yaw</span><small>Reverse rudder / steering</small></label>
+          </div>
+          <p className="settings-footnote">Your preferences are saved on this device. Mouse drag orbits the external camera; the scroll wheel zooms.</p>
+        </section>
+      )}
+
+      <div className="touch-control-overlay">
+        <div
+          className="touch-stick"
+          onPointerDown={startTouchStick}
+          onPointerMove={moveTouchStick}
+          onPointerUp={stopTouchStick}
+          onPointerCancel={stopTouchStick}
+          aria-label="Touch pitch and roll control"
+        >
+          <span className="touch-stick-label">PITCH / ROLL</span>
+          <span className="touch-stick-axis horizontal" />
+          <span className="touch-stick-axis vertical" />
+          <span className="touch-stick-knob" style={{ transform: "translate(" + (touchStick.x * 43) + "px, " + (touchStick.y * 43) + "px)" }} />
+        </div>
+        <div className="touch-rudder">
+          <button onPointerDown={() => changeTouchYaw(-1)} onPointerUp={releaseTouchYaw} onPointerLeave={releaseTouchYaw} onPointerCancel={releaseTouchYaw}>RUDDER ◀</button>
+          <button onPointerDown={() => changeTouchYaw(1)} onPointerUp={releaseTouchYaw} onPointerLeave={releaseTouchYaw} onPointerCancel={releaseTouchYaw}>RUDDER ▶</button>
+        </div>
       </div>
 
       <div className="sim-footer">
