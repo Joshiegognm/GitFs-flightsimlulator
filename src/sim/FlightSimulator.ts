@@ -129,11 +129,11 @@ export class FlightSimulator {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.02;
+    this.renderer.toneMappingExposure = 0.96;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0xa9c5d2);
-    this.scene.fog = new THREE.Fog(0xa9c5d2, 580, 1950);
+    this.scene.background = new THREE.Color(0xb6cbd0);
+    this.scene.fog = new THREE.Fog(0xb6cbd0, 720, 2300);
 
     this.camera = new THREE.PerspectiveCamera(58, 1, 0.1, 4200);
     this.camera.position.set(0, 18, 54);
@@ -170,10 +170,10 @@ export class FlightSimulator {
   }
 
   private addLighting() {
-    const hemisphere = new THREE.HemisphereLight(0xc7e0ef, 0x56634b, 1.45);
+    const hemisphere = new THREE.HemisphereLight(0xd5e6ef, 0x5a6656, 1.2);
     this.scene.add(hemisphere);
 
-    const sun = new THREE.DirectionalLight(0xffe4be, 2.55);
+    const sun = new THREE.DirectionalLight(0xffe9cf, 2.15);
     sun.position.set(-330, 420, -260);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1536, 1536);
@@ -188,11 +188,11 @@ export class FlightSimulator {
     sun.shadow.radius = 3;
     this.scene.add(sun);
 
-    const skyFill = new THREE.DirectionalLight(0x9bc7e4, 0.42);
+    const skyFill = new THREE.DirectionalLight(0xaacfe2, 0.3);
     skyFill.position.set(400, 140, 350);
     this.scene.add(skyFill);
 
-    const ambient = new THREE.AmbientLight(0x52626b, 0.16);
+    const ambient = new THREE.AmbientLight(0x647178, 0.1);
     this.scene.add(ambient);
   }
 
