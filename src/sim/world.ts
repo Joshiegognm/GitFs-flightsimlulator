@@ -472,8 +472,8 @@ function addBroadleaf(parent: THREE.Object3D, x: number, z: number, scale: numbe
   group.add(trunk);
 
   const canopy = new THREE.InstancedMesh(
-    new THREE.SphereGeometry(1, 12, 10),
-    makeMaterial(flowering ? 0x58754d : 0x47754a, 1),
+    new THREE.SphereGeometry(1, 14, 12),
+    makeMaterial(0xffffff, 0.98),
     7
   );
   const dummy = new THREE.Object3D();
@@ -483,8 +483,15 @@ function addBroadleaf(parent: THREE.Object3D, x: number, z: number, scale: numbe
     dummy.scale.set(size, size * (0.72 + rand() * 0.35), size);
     dummy.updateMatrix();
     canopy.setMatrixAt(i, dummy.matrix);
+    const leafTint = new THREE.Color().setHSL(
+      0.27 + rand() * 0.045,
+      0.28 + rand() * 0.16,
+      flowering ? 0.24 + rand() * 0.08 : 0.2 + rand() * 0.09
+    );
+    canopy.setColorAt(i, leafTint);
   }
   canopy.instanceMatrix.needsUpdate = true;
+  if (canopy.instanceColor) canopy.instanceColor.needsUpdate = true;
   canopy.castShadow = true;
   group.add(canopy);
 
